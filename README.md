@@ -113,6 +113,39 @@ O contrato de AST abaixo foi aprovado para a continuação. A referência sintá
 
 A conferência dessas decisões com o `.py`/`.lark` original continua pendente. Não se afirma equivalência executável com o Lark apenas com base no PDF.
 
+## Exemplos originais para teste manual
+
+Os quatro programas válidos da seção 7 do documento original estão em `examples/`:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `01-declaracoes.plang` | Declarações dos quatro tipos |
+| `02-entrada-saida-concatenacao.plang` | Entrada, saída e concatenação |
+| `03-condicao-repeticao.plang` | Condição, alternativa e repetição |
+| `04-traducao-aninhada.plang` | Duas camadas de tradução |
+
+Abra o REPL na raiz do projeto e gere uma AST:
+
+```clojure
+(require '[plang.parser :as p]
+         '[clojure.pprint :refer [pprint]])
+
+(pprint (p/parse (slurp "examples/01-declaracoes.plang" :encoding "UTF-8")))
+```
+
+Para inspecionar os quatro resultados:
+
+```clojure
+(doseq [arquivo ["01-declaracoes.plang"
+                 "02-entrada-saida-concatenacao.plang"
+                 "03-condicao-repeticao.plang"
+                 "04-traducao-aninhada.plang"]]
+  (println arquivo)
+  (pprint (p/parse (slurp (str "examples/" arquivo) :encoding "UTF-8"))))
+```
+
+Cada resultado deve ser `[ast ""]`. A leitura e a impressão desses comandos ficam na borda, fora do parser. Nesta fase, `ler`, `mostrar` e `traduzir` são reconhecidos na AST; não executam interação ou tradução.
+
 ## API do parser
 
 ```clojure

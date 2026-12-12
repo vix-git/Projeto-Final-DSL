@@ -1,0 +1,9 @@
+definir numero contador = 0;
+enquanto (contador != 3) {
+    se (contador == 0) {
+        mostrar(traduzir("casa" com 'p'));
+    } senao {
+        mostrar("Outra rodada");
+    }
+    contador = contador + 1;
+}

@@ -1,0 +1,2 @@
+definir regra dupla = traduzir(traduzir("bola" com 'p') com 'z');
+mostrar(dupla);

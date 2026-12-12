@@ -1,0 +1,4 @@
+definir texto palavra = "casa";
+definir regra codificada = traduzir(palavra com 'p');
+definir numero tentativas = 3;
+definir booleano acertou = falso;
