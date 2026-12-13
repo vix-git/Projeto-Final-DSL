@@ -5,7 +5,7 @@ Projeto final de Paradigmas de Linguagens de Programação · IFRN — Campus Pa
 A P-Lang é uma DSL de manipulação fonética inspirada na Língua do P. Esta segunda fase reimplementa a gramática da primeira fase em Clojure, por composição de funções, sem gerador de parser.
 
 ```text
-Código P-Lang → Parser → AST → Verificador de tipos → Interpretador/tradutor/formatador
+Código P-Lang → Parser → AST → Verificador de tipos → Interpretador
                Pessoas 1 e 2        Pessoa 3                  Pessoa 3
 
 Pessoa 4: ponto de entrada, integração geral, relatório e apresentação.
@@ -18,11 +18,9 @@ Pessoa 4: ponto de entrada, integração geral, relatório e apresentação.
 | Pessoa 1 | Combinadores, tokens e testes unitários | Implementado |
 | Pessoa 2 | Parser completo, AST e erros sintáticos posicionais | Implementado |
 | Pessoa 2 | Testes da gramática, estrutura da AST e posições | Implementado |
-| Pessoa 3 | Verificador `(check ast env)` e execução/transformação | Pendente |
+| Pessoa 3 | Verificador `(check ast env)` e interpretador com tradução fonética | Implementado |
 | Pessoa 4 | CLI, integração geral, relatório e demonstração | Pendente |
 | Grupo | Conferência com o código Python/Lark original | Pendente: código não disponível neste repositório |
-
-Não há execução fonética nem verificação semântica nesta entrega. O parser reconhece a sintaxe e produz dados para a etapa seguinte.
 
 ## Ambiente e testes
 
@@ -44,9 +42,7 @@ CLASSPATH=src:test clojure
 
 O primeiro comando executa os testes; o segundo abre o REPL. Não use o alias `:test` para iniciar o REPL do Cursive: ele executa o test runner e termina. Configure um REPL local com `src` e `test` no classpath ou use o alias `:dev`.
 
-A suíte inclui os testes da pessoa 1 e `plang.parser-test`. Novos namespaces de teste precisam ser adicionados explicitamente ao `test_runner.clj`.
-
-Validação desta entrega: **31 testes, 251 verificações, zero falhas e zero erros**, executados com `CLASSPATH=src:test clojure -m plang.test-runner`.
+Validação com `clojure -M:test` — **38 testes, 335 verificações, zero falhas e zero erros**.
 
 ## Estrutura
 
@@ -55,15 +51,20 @@ src/plang/
   combinators.clj       # Pessoa 1: biblioteca genérica
   tokens.clj            # Pessoa 1: elementos léxicos
   parser.clj            # Pessoa 2: regras EBNF e construção da AST
+  type_checker.clj      # Pessoa 3: análise semântica
+  interpreter.clj       # Pessoa 3: execução pura
+  phonetics.clj         # Pessoa 3: tradução fonética
 
 test/plang/
   combinators_test.clj
   tokens_test.clj
   parser_test.clj
+  type_checker_test.clj
+  interpreter_test.clj
   test_runner.clj
 ```
 
-Próximos módulos previstos: `type_checker.clj` (`plang.type-checker`), `interpreter.clj` ou alternativa escolhida e `core.clj` para interação externa.
+O módulo de interação externa `core.clj` fica a cargo da pessoa 4.
 
 ## Base da pessoa 1 — resumo
 
@@ -144,7 +145,7 @@ Para inspecionar os quatro resultados:
   (pprint (p/parse (slurp (str "examples/" arquivo) :encoding "UTF-8"))))
 ```
 
-Cada resultado deve ser `[ast ""]`. A leitura e a impressão desses comandos ficam na borda, fora do parser. Nesta fase, `ler`, `mostrar` e `traduzir` são reconhecidos na AST; não executam interação ou tradução.
+Cada resultado deve ser `[ast ""]`. A leitura e a impressão desses comandos ficam na borda, fora do parser. No parser, `ler`, `mostrar` e `traduzir` são reconhecidos na AST; não executam interação ou tradução.
 
 ## API do parser
 
@@ -199,7 +200,7 @@ Valores literais:
 | `:booleano` | `true` ou `false` |
 | `:consoante` | Caractere, por exemplo `\p` |
 
-`:regra` é um tipo declarado e um resultado semântico de tradução; não há literal de regra. O parser não adiciona tipos inferidos aos nós de operações. Os tipos serão calculados pela pessoa 3.
+`:regra` é um tipo declarado e um resultado semântico de tradução; não há literal de regra. O parser não adiciona tipos inferidos aos nós de operações. O verificador infere esses tipos.
 
 Ausência de inicialização e ausência de `senao` são representadas explicitamente por `nil`. Um bloco presente e vazio tem `:comandos []`. `false` é um valor literal válido e não significa ausência.
 
@@ -225,38 +226,46 @@ Não são gerados nós para pontuação, `termo` ou agrupamento. Parênteses det
 - Posições absolutas de nós e erros, inclusive com espaços iniciais, múltiplas linhas e caracteres suplementares.
 - Construções iniciadas e incompletas após `=`, `+`, comparação, `com` e `senao`.
 - Restrições de tradução, palavras reservadas, delimitadores ausentes, programa vazio e entrada restante.
-- Aceitação sintática de programas que a próxima fase deverá rejeitar semanticamente.
+- Aceitação sintática de programas que o verificador rejeita semanticamente.
 
-## Continuação pela pessoa 3
+## Verificação e execução
 
-O consumidor deve testar `c/success?` antes de extrair a AST:
+No REPL, a partir da raiz do repositório, execute o exemplo de entrada e saída.
 
 ```clojure
-(let [resultado (p/parse codigo)]
+(require '[plang.parser :as p]
+         '[plang.combinators :as c]
+         '[plang.type-checker :as tc]
+         '[plang.interpreter :as i])
+
+(let [resultado (p/parse (slurp "examples/02-entrada-saida-concatenacao.plang"))]
   (if (c/success? resultado)
-    (let [[ast _] resultado]
-      (check ast {}))
+    (let [[ast _] resultado
+          erros (tc/check ast {})]
+      (if (seq erros) erros (i/interpretar ast ["casa"])))
     resultado))
+;; => {:ambiente {"resposta" "casa"}, :entradas [], :saidas ["Tradução: cagasaga"]}
 ```
 
-`check` ainda será implementada em `plang.type-checker`, com a assinatura exigida `(check ast env)` e uma lista de erros como resultado. O ambiente deve permanecer imutável; auxiliares podem carregar ambientes atualizados entre comandos.
+### Regras semânticas
 
-A AST fornece o tipo declarado, os valores literais, os nomes e os filhos de cada operação. O verificador deve tratar incompatibilidades, variáveis não declaradas, condições e regras de operações. Pode usar `:pos` nos diagnósticos. Por exemplo, `definir numero n = "casa";` deve passar no parser e falhar no verificador.
+`(tc/check ast env)` recebe um mapa de nomes para tipos já inicializados, por exemplo `{"x" :numero}`. Para um programa independente, use `{}`. O resultado é um vetor de diagnósticos com `:erro` e `:pos`, vazio em caso de sucesso. Por exemplo, `definir numero n = "casa";` gera um erro de tipo na posição 0.
 
-Decisões semânticas que ainda precisam ser registradas pela pessoa 3/grupo:
+- Declarações e atribuições exigem tipos iguais, sem conversão implícita. A redeclaração no mesmo escopo é inválida. Um bloco pode declarar um nome local que oculta o externo até o fim do bloco. Atribuições a nomes externos permanecem após a saída.
+- Uma variável sem valor pode receber uma atribuição ou ser destino de `ler`. Para usá-la depois de um `se`, ela deve estar inicializada em ambos os caminhos. A análise considera que um laço pode executar zero vezes, mesmo com uma condição constante.
+- `se` e `enquanto` exigem booleano. As comparações `==` e `!=` aceitam operandos do mesmo tipo e produzem booleano.
+- `numero + numero` soma inteiros. As combinações texto + texto, texto + regra e regra + regra produzem texto. A matriz da fase 1 omite regra + texto, então o verificador rejeita essa ordem.
+- `traduzir` aceita texto ou regra e uma consoante literal. O resultado tem tipo regra e pode ser traduzido novamente.
 
-- Escopo de blocos, sombreamento e redeclaração.
-- Uso de variáveis sem inicialização e comportamento de `ler`.
-- Combinações não especificadas na matriz, como Regra + Texto.
-- Tipos permitidos em condições, entrada e saída.
-- Escolha entre interpretador, tradutor ou formatador e seu contrato público.
-- Algoritmo fonético: sílabas, acentos, caixa, espaços e tradução aninhada.
+### Interpretador e fonética
 
-Se houver interpretador, manter a lógica pura: receber entradas como dados e retornar ambiente, saídas e entradas restantes. Leitura, impressão e interação real ficam na borda, sob integração da pessoa 4.
+`(i/interpretar ast entradas)` pressupõe aprovação por `(tc/check ast {})`. O retorno contém os valores das variáveis globais, as entradas restantes e as saídas em ordem. `mostrar` aceita todos os tipos e preserva os valores Clojure. `ler` consome uma string para uma variável de texto. Se faltar entrada ou o próximo valor for incompatível, a execução para e acrescenta `:erro` e `:pos` ao estado parcial. A CLI cuida da interação real.
+
+`plang.phonetics/traduzir` repete cada grupo contínuo de vogais após inserir a consoante na caixa da primeira vogal. Preserva espaços, pontuação e acentos precompostos. Assim, `casa` com p produz `capasapa`, e `bola` com z produz `bozolaza`. A tradução aninhada reaplica a regra ao resultado anterior. Essa aproximação agrupa também hiatos e pode inserir a consoante antes do fim de uma sílaba fechada. Por exemplo, `sol` vira `sopol`.
 
 ## Integração e entrega final
 
-A pessoa 4 deve implementar a entrada externa e ligar parser, verificador e execução. Não verificar tipos após falha sintática, nem executar após falha semântica. Os namespaces novos precisam ser registrados no executor de testes apenas quando existirem.
+A pessoa 4 deve implementar a entrada externa e ligar parser, verificador e execução. Não verificar tipos após falha sintática, nem executar após falha semântica.
 
 O relatório de 2 a 3 páginas deve abordar composição funcional, imutabilidade, escolha ordenada, recursão à esquerda, clareza e tamanho do código, qualidade dos erros, decisões da gramática e uso de IA. A implementação recebeu auxílio de IA para análise, elaboração, documentação e testes; o grupo deve revisar e justificar esse uso.
 
@@ -270,7 +279,7 @@ definir regra res = traduzir("casa" com 'p');
 
 A AST correspondente tem programa → declaração (`:tipo-dado :regra`, `:nome "res"`) → tradução → literal de texto `"casa"` e literal de consoante `\p`. Tokens e regras intermediárias da árvore de análise não aparecem na AST.
 
-A demonstração final deve incluir um programa válido, um erro de sintaxe e um erro de tipo, além da derivação comparada com a AST. A execução completa depende dos módulos ainda pendentes.
+A demonstração final deve incluir um programa válido, um erro de sintaxe e um erro de tipo, além da derivação comparada com a AST.
 
 ## Referências
 
