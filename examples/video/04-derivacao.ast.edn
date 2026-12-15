@@ -1,0 +1,12 @@
+{:pos 0,
+ :comandos
+ [{:no :declaracao,
+   :tipo-dado :regra,
+   :nome "res",
+   :expressao
+   {:no :traduzir,
+    :argumento {:valor "casa", :pos 29, :tipo :texto, :no :literal},
+    :consoante {:valor \p, :pos 40, :tipo :consoante, :no :literal},
+    :pos 20},
+   :pos 0}],
+ :no :programa}

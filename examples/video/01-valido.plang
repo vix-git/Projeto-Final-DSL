@@ -1,0 +1,12 @@
+definir texto palavra;
+ler(palavra);
+definir regra resultado = traduzir(palavra com 'p');
+definir numero contador = 0;
+enquanto (contador != 2) {
+    se (contador == 0) {
+        mostrar("Tradução: " + resultado);
+    } senao {
+        mostrar("Fim do treino");
+    }
+    contador = contador + 1;
+}

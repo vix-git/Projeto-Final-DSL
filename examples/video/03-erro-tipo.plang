@@ -1,0 +1,2 @@
+definir numero tentativas = "tres";
+mostrar(tentativas);
