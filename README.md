@@ -4,23 +4,6 @@ Projeto final de Paradigmas de Linguagens de Programação · IFRN — Campus Pa
 
 A P-Lang é uma DSL de manipulação fonética inspirada na Língua do P. Esta segunda fase reimplementa a gramática da primeira fase em Clojure, por composição de funções, sem gerador de parser.
 
-```text
-Código P-Lang → Parser → AST → Verificador de tipos → Interpretador
-               Pessoas 1 e 2        Pessoa 3                  Pessoa 3
-
-Pessoa 4: ponto de entrada, integração geral, relatório e apresentação.
-```
-
-## Estado atual
-
-| Responsável | Entrega | Estado |
-| --- | --- | --- |
-| Pessoa 1 | Combinadores, tokens e testes unitários | Implementado |
-| Pessoa 2 | Parser completo, AST e erros sintáticos posicionais | Implementado |
-| Pessoa 2 | Testes da gramática, estrutura da AST e posições | Implementado |
-| Pessoa 3 | Verificador `(check ast env)` e interpretador com tradução fonética | Implementado |
-| Pessoa 4 | CLI, integração geral, relatório e demonstração | Pendente |
-| Grupo | Conferência com o código Python/Lark original | Pendente: código não disponível neste repositório |
 
 ## Ambiente e testes
 
@@ -66,7 +49,7 @@ test/plang/
 
 O módulo de interação externa `core.clj` fica a cargo da pessoa 4.
 
-## Base da pessoa 1 — resumo
+## Tokens e Combinators
 
 `plang.combinators` fornece parsers puros que recebem a entrada restante e retornam:
 
@@ -263,23 +246,6 @@ No REPL, a partir da raiz do repositório, execute o exemplo de entrada e saída
 
 `plang.phonetics/traduzir` repete cada grupo contínuo de vogais após inserir a consoante na caixa da primeira vogal. Preserva espaços, pontuação e acentos precompostos. Assim, `casa` com p produz `capasapa`, e `bola` com z produz `bozolaza`. A tradução aninhada reaplica a regra ao resultado anterior. Essa aproximação agrupa também hiatos e pode inserir a consoante antes do fim de uma sílaba fechada. Por exemplo, `sol` vira `sopol`.
 
-## Integração e entrega final
-
-A pessoa 4 deve implementar a entrada externa e ligar parser, verificador e execução. Não verificar tipos após falha sintática, nem executar após falha semântica.
-
-O relatório de 2 a 3 páginas deve abordar composição funcional, imutabilidade, escolha ordenada, recursão à esquerda, clareza e tamanho do código, qualidade dos erros, decisões da gramática e uso de IA. A implementação recebeu auxílio de IA para análise, elaboração, documentação e testes; o grupo deve revisar e justificar esse uso.
-
-A escolha ordenada de `p-or` está demonstrada nos testes da biblioteca. Não inventar ambiguidade da DSL: a análise de um caso real e a comparação com Lark dependem da conferência do código original.
-
-Para comparar a derivação original com a AST, usar:
-
-```text
-definir regra res = traduzir("casa" com 'p');
-```
-
-A AST correspondente tem programa → declaração (`:tipo-dado :regra`, `:nome "res"`) → tradução → literal de texto `"casa"` e literal de consoante `\p`. Tokens e regras intermediárias da árvore de análise não aparecem na AST.
-
-A demonstração final deve incluir um programa válido, um erro de sintaxe e um erro de tipo, além da derivação comparada com a AST.
 
 ## Referências
 
